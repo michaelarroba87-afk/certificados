@@ -1,0 +1,93 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Verificación ECUATRONIC</title>
+<style>body{margin:0;background:#f8f8f8;color:#222;font-family:Poppins,system-ui,sans-serif}
+header{background:#fff;padding:16px 20px;box-shadow:0 1px 6px #0003;font-size:1.7rem;font-weight:800;color:#001b50}
+header small{display:block;font-size:.6rem;letter-spacing:1px}
+main{background:#fff;max-width:520px;margin:28px 16px;padding:8px 10px;border-radius:8px;box-shadow:0 1px 8px #0002}
+@media(min-width:560px){main{margin:28px auto}}
+.fila{display:flex;gap:22px;align-items:center;border-bottom:2px solid #e5e5e5;padding:22px 14px}.fila:last-child{border:0}
+svg{width:46px;height:46px;flex:none}p{margin:0 0 8px;font-size:1.15rem}b{font-weight:500}.azul{color:#1a73e8}
+.marca{font-weight:800;color:#001b50}.fila img{width:120px}
+button{display:block;margin:28px auto;background:#28a745;color:#fff;border:0;border-radius:6px;padding:12px 22px;font-size:1.05rem}
+footer{text-align:center;color:#666;padding:0 16px 24px}@media print{button{display:none}}</style>
+</head><body><header>ECUATRONIC<small>TECNOLOGÍA E INNOVACIÓN</small></header><main>Verificando...</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>async function verificar(publica) {
+  const main = document.querySelector('main');
+  const texto = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+  try {
+    const [datos, firma] = location.hash.slice(1).split('.');
+    const clave = await crypto.subtle.importKey('jwk', publica, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+    if (!await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, clave, texto(firma), new TextEncoder().encode(datos))) throw 0;
+    const [nombre, cedula, fecha, curso, horas, completo] = JSON.parse(new TextDecoder().decode(texto(datos)));
+    main.textContent = '';
+    const iconos = {
+      persona: 'M9 12a4 4 0 100-8 4 4 0 000 8zm-7 8c0-4 3-6 7-6s7 2 7 6zM15 11l2 2 5-5-1.400-1.400L17 10.200l-.6-.6z',
+      cedula: 'M2 4h20v16H2zm6 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zm-4 5h8c0-5-8-5-8 0zM14 8v2h6V8zm0 4v2h6v-2z',
+      fecha: 'M4 4h3V2h2v2h6V2h2v2h3v18H4zm2 6v10h12V10zm2 5l1.400-1.400L11 15.200l4-4 1.400 1.400L11 18z',
+      banco: 'M12 2L2 7v2h20V7zM4 11h3v7H4zm6.500 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z',
+      curso: 'M9 3h6l1 1v3h6v13H2V7h6V4zm1 2v2h4V5z',
+      reloj: 'M13 3a9 9 0 11-8.500 12h2.200A7 7 0 1013 5a7 7 0 00-5 2l2 2H3V2l3.500 3.500A9 9 0 0113 3zm-1 4h2v5l4 2-1 1.700-5-2.700z'
+    };
+    const fila = () => { const f = document.createElement('div'); f.className = 'fila'; main.append(f); return f; };
+    const poner = (padre, etiqueta, contenido, clase) => {
+      const n = document.createElement(etiqueta); n.textContent = contenido; if (clase) n.className = clase; padre.append(n); return n;
+    };
+    for (const [icono, valor, titulo] of [['persona', nombre.toUpperCase(), 'Nombres y Apellidos'], ['cedula', cedula, 'Documento de identidad'],
+      ['fecha', fecha, 'Fecha de emisión'], ['banco', 'ECUATRONIC', 'Organismo capacitador'],
+      ['curso', curso.toUpperCase(), 'Nombre del curso'], ['reloj', horas, 'Duración/horas']]) {
+      const f = fila();
+      f.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" fill="#333"><path fill-rule="evenodd" d="${iconos[icono]}"/></svg>`);
+      const d = poner(f, 'div', '');
+      poner(d, 'p', valor, icono === 'cedula' ? 'azul' : ''); poner(d, 'b', titulo);
+    }
+    poner(fila(), 'span', 'ECUATRONIC', 'marca');
+    const ultima = fila();
+    let img;
+    if (window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(location.href); q.make();
+      img = poner(ultima, 'img', ''); img.src = q.createDataURL(4, 8); img.alt = 'Código QR';
+    }
+    const d = poner(ultima, 'div', '');
+    poner(d, 'p', 'ECUATRONIC Tecnología e innovación');
+    const boton = poner(document.body, 'button', 'Imprimir'); boton.onclick = () => print();
+    certificado({nombre: completo || nombre, curso, horas, fecha}, img ? img.src : '');
+    poner(document.body, 'footer', 'Todos los derechos reservados © ECUATRONIC');
+  } catch { main.textContent = 'Certificado no válido.'; }
+}
+function certificado(c, qr) {
+  const limpio = t => String(t).replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
+  const [a, m, d] = c.fecha.split('-').map(Number);
+  const mes = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][m - 1];
+  const nombre = c.nombre.toUpperCase();
+  let hoja = document.getElementById('hoja');
+  if (!hoja) {
+    hoja = document.createElement('div'); hoja.id = 'hoja'; document.body.append(hoja);
+    const estilo = document.createElement('style');
+    estilo.textContent = '#hoja{display:none}@media print{@page{size:A4 portrait;margin:0}body{margin:0;background:#fff}body>:not(#hoja){display:none!important}#hoja{display:block}#hoja svg{display:block;width:210mm;height:296mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+    document.head.append(estilo);
+  }
+  const t = (x, y, tam, texto, extra = '') => `<text x="${x}" y="${y}" font-size="${tam}" text-anchor="middle" ${extra}>${texto}</text>`;
+  const firma = (x, cargo, persona, reg) => `<line x1="${x - 105}" x2="${x + 105}" y1="1095" y2="1095" stroke="#000" stroke-width="2"/>`
+    + t(x, 1120, 14, persona) + t(x, 1140, 14, cargo) + t(x, 1160, 12, 'Reg. Senescyt: ' + reg);
+  hoja.innerHTML = `<svg style="width:210mm;height:296mm" viewBox="0 0 924 1308" preserveAspectRatio="none" font-family="Roboto,Arial,sans-serif">
+<rect width="924" height="1308" fill="#f4f5f7"/>
+<path d="M0 0H924V370L462 310 0 370Z" fill="#001b50"/>
+<path d="M0 370L462 310 0 575ZM924 370L462 310 924 575Z" fill="#4a699c"/>
+<path d="M0 25L400 300M924 25L524 300M0 145L380 340M924 145L544 340" stroke="#d9b650" stroke-width="12"/>
+<circle cx="462" cy="330" r="102" fill="#d4a53a"/><circle cx="462" cy="330" r="85" fill="none" stroke="#f7e39a" stroke-width="14" stroke-dasharray="9 4"/><circle cx="462" cy="330" r="64" fill="#001b50"/>
+<path d="M0 1045L462 1308H0ZM924 1045L462 1308H924Z" fill="#001438"/><path d="M0 1085L400 1308M924 1085L524 1308" stroke="#d9b650" stroke-width="12"/>
+${t(462, 128, 27, 'ECUATRONIC TECNOLOGÍA E INNOVACIÓN', 'fill="#fff" font-weight="700"')}
+${t(462, 610, 92, 'CERTIFICADO', 'font-family="Georgia,serif"')}
+${t(462, 674, 17, 'EXTIENDE EL PRESENTE A:', 'font-weight="700" letter-spacing="2"')}
+${t(462, 760, 36, limpio(nombre), 'font-weight="700"' + (nombre.length > 28 ? ' textLength="700" lengthAdjust="spacingAndGlyphs"' : ''))}
+<line x1="130" x2="794" y1="782" y2="782" stroke="#000" stroke-width="4"/>
+<foreignObject x="72" y="810" width="780" height="190"><div xmlns="http://www.w3.org/1999/xhtml" style="font:italic 600 15px/1.25 Roboto,Arial,sans-serif;color:#111">
+<p style="margin:0 0 18px">Por haber cumplido y aprobado satisfactoriamente todas las exigencias académicas y prácticas del curso ${limpio(c.curso)}, dictado por ECUATRONIC "Centro de capacitación profesional", con una duración de ${limpio(c.horas)} Horas lectivas. En testimonio de su esfuerzo, dedicación y competencia técnica demostrada.</p>
+<p style="margin:0">Se extiende el presente certificado en la ciudad de Ambato a los ${d} días del mes de ${mes} del ${a}.</p></div></foreignObject>
+${qr ? `<image href="${qr}" x="412" y="1010" width="100" height="100"/>` : ''}
+${firma(231, 'Secretario(a) General', 'Daniela Estefanía Acosta Bustos', '1010-2022-2453574')}
+${firma(693, 'Director', 'Michael Alejandro Arroba Tite', '2229-2023-2621774')}
+</svg>`;
+}
+verificar({"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"JB_NTiM306ng2AkI5xe69u25xKg6iJAL5ELUZJAZXXQ","y":"8KTCc1MXN7wk77FM96KOz-auSMgxoVoI6Hr8L4CBNbM"}); onhashchange = () => location.reload();</script></body></html>
